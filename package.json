@@ -1,6 +1,6 @@
 {
   "name": "tkue-local-review",
-  "version": "0.9.4",
+  "version": "0.9.5-preview.1",
   "private": true,
   "type": "module",
   "description": "TKue — 내 PC에서 실행하는 사본 검토와 복구 도구",
@@ -8,7 +8,8 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "start": "node src/cli.mjs",
+    "start": "node src/setup.mjs",
+    "classic": "node src/cli.mjs",
     "test": "node --test"
   },
   "dependencies": {

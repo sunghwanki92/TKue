@@ -86,14 +86,22 @@ public final class Devices extends Activity {
             hint=label("Mac과 Windows를 한 대씩 연결했습니다. 사본을 바꾸려면 해당 PC의 연결을 해제하고 새 번호로 다시 연결하세요.",15,MUTED,false,19);
             return;
         }
-        label("본인 PC에서 Tkue 시작 창을 열고 휴대 기기 연결을 선택하세요. 두 기기가 같은 Tailscale 계정에 연결돼 있어야 합니다.",15,MUTED,false,12);
+        String received=getIntent().getStringExtra("prefill");
+        boolean fromPC=safe(received);
+        label(fromPC?"내 PC에서 연 QR이 맞는지 주소를 확인하고 PC의 여덟 자리 번호를 입력하세요.":"PC의 ‘휴대폰·태블릿 연결하기’를 누르세요. 같은 계정으로 Tailscale을 켜고 카메라로 QR을 열어 ‘Tkue 앱으로 연결’을 누르면 주소가 채워집니다.",15,MUTED,false,12);
         label("PC 주소",15,INK,true,23);address=field("내 PC 주소 · .ts.net:8479",false);
         label("연결 번호",15,INK,true,17);digits=field("여덟 자리 숫자",true);
         pair=button(any()?"다른 PC 연결하기":"연결하기",true,v->connect());
         digits.setOnEditorActionListener((v,action,e)->{if(action==EditorInfo.IME_ACTION_DONE){connect();return true;}return false;});
-        hint=label("PC에서 P를 누르면 새 번호를 받을 수 있습니다. 다른 사람이 보낸 주소나 번호는 입력하지 마세요.",14,MUTED,false,18);
+        hint=label("번호가 만료되면 PC에서 ‘새 번호 받기’를 누르세요. 다른 사람이 보낸 주소나 번호는 입력하지 마세요.",14,MUTED,false,18);
         hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        rows.setFocusableInTouchMode(true);rows.requestFocus();
+        if(fromPC){
+            address.setText(received);
+            digits.requestFocus();
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }else{
+            rows.setFocusableInTouchMode(true);rows.requestFocus();
+        }
     }
     private void home(){
         if(sending)return;
@@ -132,7 +140,7 @@ public final class Devices extends Activity {
     }
     private void confirm(String key){
         new AlertDialog.Builder(this).setTitle(pc(key)+" 연결을 끊을까요?")
-         .setMessage("이 기기의 해당 PC 임시 입력과 연결 정보가 지워집니다. PC에 저장한 사본은 유지됩니다. PC가 꺼져 있다면 시작 창의 X로 기기 등록도 정리하세요.")
+         .setMessage("이 기기의 해당 PC 임시 입력과 연결 정보가 지워집니다. PC에 저장한 사본은 유지됩니다. PC가 꺼져 있다면 다시 켠 뒤 연결 관리에서 기기 등록도 정리하세요.")
          .setNegativeButton("취소",null).setPositiveButton("연결 해제",(d,w)->remove(key)).show();
     }
     private void remove(String key){
@@ -148,7 +156,7 @@ public final class Devices extends Activity {
                 done(resume);
                 if(!isDestroyed()){
                     setContent();
-                    hint.setText(ok?"기기 연결을 해제했습니다.":"이 기기의 연결만 끊었습니다. PC 시작 창에서 X를 눌러 등록도 해제하세요.");
+                    hint.setText(ok?"기기 연결을 해제했습니다.":"이 기기의 연결만 끊었습니다. PC 연결 관리에서 기기 등록도 해제하세요.");
                 }
             });
         },"tkue-disconnect").start();

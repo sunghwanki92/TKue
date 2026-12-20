@@ -53,3 +53,9 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--primary);margin:0
  #edit{padding:13px}.cap{top:-14px}#bottom{bottom:-14px}.pair button{font-size:15px}
  #connect{margin-top:4vh}
 }
+
+#androidLink{padding:12px 0 18px;border-bottom:1px solid #dae4dc;margin-bottom:17px}
+#openTkue:not([hidden]){display:block;text-align:center;font-weight:720;background:#006e54;color:white;border-radius:13px;padding:15px;text-decoration:none;font-size:18px}
+#copyHost{margin-top:8px;width:100%}
+#copyNote{font-size:14px;line-height:1.55}
+#copyValue{width:100%;padding:9px;font-size:14px}

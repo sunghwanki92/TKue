@@ -14,6 +14,27 @@ function action(label,onclick,css=''){
 }
 let undoId='',paired=false,busy=false,reading=false,task=null,stamp='',editing=null,review=null,draft={},seq=0,alertState=null
 let target=/^#[a-f0-9]{32}$/.test(location.hash)?location.hash.slice(1):''
+const localPass=location.hostname==='127.0.0.1'&&location.protocol==='http:'?/^#desktop=([a-f0-9]{64})$/.exec(location.hash)?.[1]:null
+if(location.hash.startsWith('#desktop='))history.replaceState(null,'','/')
+el('androidLink').hidden=!(location.protocol==='https:'&&/^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net:8479$/.test(location.host)&&/Android/i.test(navigator.userAgent))
+if(!el('androidLink').hidden){
+ const destination=el('openTkue')
+ const fallback=encodeURIComponent(location.origin+'/#paste')
+ destination.href='intent://connect/'+location.host+'#Intent;scheme=tkue-pair;package=com.tomkinice.tkue;S.browser_fallback_url='+fallback+';end'
+ const update=()=>{destination.hidden=location.hash==='#paste'}
+ update()
+ window.addEventListener('hashchange',update)
+}
+el('copyHost').onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(location.origin)
+  el('copyNote').textContent='복사했습니다. Tkue 앱에서 PC 주소를 붙여넣고 PC 화면의 연결 번호를 입력하세요.'
+ }catch{
+  const field=el('copyValue')
+  field.hidden=false;field.value=location.origin;field.select()
+  el('copyNote').textContent='주소를 길게 눌러 복사한 뒤 Tkue 앱에 붙여넣으세요.'
+ }
+}
 const note=s=>{el('status').textContent=s}
 const info=s=>{el('problem').textContent=s}
 const touchApple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)
@@ -27,7 +48,7 @@ async function request(path,data={}){
   const body=await response.json()
   if(response.status===403){
    if(path!=='pair')disconnect()
-   throw Error('PC의 연결 번호가 필요합니다. P를 눌러 새 번호를 받으세요.')
+   throw Error('PC 연결 화면에서 새 번호를 받아 주세요.')
   }
   if(!response.ok)throw Error(body.message||'PC에서 이 변경을 보류했습니다.')
   return body
@@ -345,4 +366,16 @@ navigator.serviceWorker?.addEventListener('message',event=>{
 })
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()})
 setInterval(()=>void refresh(),3500)
-start().catch(e=>{if(el('connect').hidden){disconnect();note(e.message)}else note('')})
+async function launchReview(){
+ if(localPass){
+  try{await request('device')}catch{
+   try{await request('pair',{desktop:localPass})}catch{
+    disconnect()
+    note('바로 열기 시간이 지났습니다. PC 연결 화면에서 승인함을 다시 열어 주세요.')
+    return
+   }
+  }
+ }
+ await start()
+}
+launchReview().catch(e=>{if(el('connect').hidden){disconnect();note(e.message)}else note('')})

@@ -46,13 +46,13 @@ function itemOf({task,fault},pc) {
  const phase=task.status==='pending'?'request':task.undo?.status==='restored'?'restored':'saved'
  return {id:task.id,pc,phase}
 }
-export async function serve(gate,{privateHost='',owner='',port=0,poll=2000,send=sendNotification}={}){
+export async function serve(gate,{privateHost='',owner='',port=0,poll=2000,send=sendNotification,wizard=null}={}){
  const record=join(gate.root,'.devices.json')
  const devices=fs.existsSync(record)?load(record):{version:1,vapid:generateVAPIDKeys(),members:[]}
  check(devices.version===1 && Array.isArray(devices.members))
  const save=()=>commit(record,devices)
  const pc=gate.pc
- let local='',challenge=null,closed=false
+ let local='',challenge=null,desktop=null,closed=false
  const waiters=new Set()
  const pending=new Set()
  const code=()=>{
@@ -60,8 +60,15 @@ export async function serve(gate,{privateHost='',owner='',port=0,poll=2000,send=
   challenge={value,expires:Date.now()+300000,attempts:5}
   return value
  }
+ const desktopPass=()=>{
+  check(wizard&&!closed,'denied')
+  desktop={value:nonce(32),expires:Date.now()+30000}
+  return desktop.value
+ }
+ const currentCode=()=>challenge&&challenge.expires>Date.now()&&challenge.attempts>0?{value:challenge.value,expires:challenge.expires}:null
  const revoke=()=>{
   devices.members=[]
+  desktop=null
   challenge=null
   gate.previews.clear()
   save()
@@ -138,6 +145,7 @@ export async function serve(gate,{privateHost='',owner='',port=0,poll=2000,send=
    else check(local==='http://'+host &&
     !Object.keys(h).some(n=>n==='forwarded'||n.startsWith('x-forwarded-')||n.startsWith('tailscale-')),'denied')
    if(req.method==='GET'){
+    if(wizard&&remote&&req.url==='/tkue/ready')return respond(200,{session:wizard.tag})
     const file=publicFiles.get(req.url)
     if(!file)return respond(404,{error:'unknown'})
     const body=fs.readFileSync(new URL('../web/'+file[0],import.meta.url))
@@ -153,14 +161,24 @@ export async function serve(gate,{privateHost='',owner='',port=0,poll=2000,send=
    const cookie=remote?'__Secure-TkueDevice':'TkueLocal'
    const attrs='; Path=/tkue/; HttpOnly; SameSite=Strict'+(remote?'; Secure':'')
    if(route==='/pair'){
-    const {code}=await input(req)
-    check(challenge&&challenge.expires>Date.now()&&challenge.attempts-- > 0&&challenge.value===code &&
-     devices.members.length<12,'denied')
-    challenge=null
+    const data=await input(req)
+    check(!closed,'denied')
+    const now=Date.now()
+    if(Object.hasOwn(data,'desktop')){
+     check(wizard&&!remote&&browser&&desktop&&desktop.expires>now&&data.desktop===desktop.value,'denied')
+     desktop=null
+    }else{
+     if(wizard)check(remote===!!privateHost,'denied')
+     check(challenge&&challenge.expires>now&&challenge.attempts-- > 0&&challenge.value===data.code,'denied')
+     challenge=null
+    }
+    devices.members=devices.members.filter(m=>m.joined+7776000000>now)
+    check(devices.members.length<12,'denied')
     const token=nonce(32),digest=hash(token)
     const member={digest,kind,host:remote?privateHost:'local',joined:Date.now()}
     devices.members.push(member)
     try{save()}catch(e){devices.members.pop();throw e}
+    wizard?.event('paired',kind,digest)
     if(browser)return respond(200,{ok:true},{'set-cookie':cookie+'='+token+attrs+'; Max-Age=7776000'})
     return respond(200,{ok:true,pc,token})
    }
@@ -180,6 +198,7 @@ export async function serve(gate,{privateHost='',owner='',port=0,poll=2000,send=
      devices.members=devices.members.filter(m=>m!==member)
      gate.previews.delete(actor)
      save()
+     wizard?.event('left',kind,actor)
      for(const wake of waiters)wake()
      return respond(200,{ok:true},browser?{'set-cookie':cookie+'='+attrs+'; Max-Age=0'}:{})
     case '/device':return ok({pc,canPush:remote&&browser,key:devices.vapid.publicKey,
@@ -206,6 +225,7 @@ export async function serve(gate,{privateHost='',owner='',port=0,poll=2000,send=
     case '/native':
      switch(data.action){
       case 'inbox':{
+       wizard?.event('inbox',kind,actor)
        const {snap:{task,fault},feed}=snapshot()
        if(browser && data.after===feed.version)return ok({same:true})
        return ok({slot:kind,mode:'copy',pc,version:feed.version,online:[pc],faults:fault?[pc]:[],
@@ -236,7 +256,7 @@ export async function serve(gate,{privateHost='',owner='',port=0,poll=2000,send=
   server.once('error',reject)
   server.listen(port,'127.0.0.1',()=>{local='http://127.0.0.1:'+server.address().port;resolve()})
  })
- return {local,code,revoke,count:()=>devices.members.length,close:()=>new Promise(resolve=>{
+ return {local,code,currentCode,desktopPass,revoke,count:()=>devices.members.filter(m=>m.joined+7776000000>Date.now()).length,close:()=>new Promise(resolve=>{
   closed=true
   clearInterval(interval)
   for(const wake of waiters)wake()

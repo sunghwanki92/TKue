@@ -27,12 +27,18 @@
   <h2>내 PC와 연결하세요</h2>
   <p>시작 창에 표시된 여덟 자리 번호를 입력하세요. 5분 동안 한 번만 쓸 수 있습니다.</p>
   <p id="apple" hidden>아이패드에서는 먼저 Safari 공유 메뉴에서 <strong>홈 화면에 추가</strong>한 뒤 새 아이콘을 열어 주세요.</p>
+  <section id="androidLink" hidden>
+   <a id="openTkue" hidden>Tkue 앱으로 연결</a>
+   <button type="button" id="copyHost">앱용 PC 주소 복사</button>
+   <p id="copyNote" role="status">공개판 0.9.4는 PC 주소를 복사해 앱에 붙여넣으세요. 시험판 앱은 ‘Tkue 앱으로 연결’을 누르면 주소가 채워집니다. 웹에서 바로 쓰려면 아래 번호만 입력하세요.</p>
+   <input id="copyValue" aria-label="복사할 PC 주소" readonly hidden>
+  </section>
   <form id="pair" autocomplete="off">
    <label for="digits">연결 번호</label>
    <input type="password" inputmode="numeric" id="digits" maxlength="8" pattern="[0-9]{8}" placeholder="••••••••" required autocomplete="off">
    <button class="primary">연결하기</button>
   </form>
-  <small>번호가 만료되면 PC 시작 창에서 P를 누르세요. 다른 사람의 주소나 기기에서는 사용하지 마세요.</small>
+  <small>번호가 만료되면 PC에서 ‘새 번호 받기’를 누르세요. 다른 사람의 주소나 기기에서는 사용하지 마세요.</small>
  </section>
  <div id="status" role="status" aria-live="polite">PC 연결 확인 중</div>
  <section id="home" hidden>
