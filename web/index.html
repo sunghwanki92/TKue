@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123d36">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-title" content="Tkue AI승인함">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tkue AI승인함</title>
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="stylesheet" href="/ui.css"><script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="bar">
+ <h1><img src="/icon.png" width="34" height="34" alt="">Tkue <span>AI승인함</span></h1>
+ <div class="controls" id="controls" hidden>
+  <button id="alerts" hidden>알림 켜기</button>
+  <button id="more" aria-label="연결 설정"><svg viewBox="0 0 24 24" fill="currentColor" width="23" height="23" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+ </div>
+</div></header>
+<main>
+ <section id="connect" class="surface" hidden>
+  <div class="tag">첫 연결</div>
+  <h2>내 PC와 연결하세요</h2>
+  <p>시작 창에 표시된 여덟 자리 번호를 입력하세요. 5분 동안 한 번만 쓸 수 있습니다.</p>
+  <p id="apple" hidden>아이패드에서는 먼저 Safari 공유 메뉴에서 <strong>홈 화면에 추가</strong>한 뒤 새 아이콘을 열어 주세요.</p>
+  <form id="pair" autocomplete="off">
+   <label for="digits">연결 번호</label>
+   <input type="password" inputmode="numeric" id="digits" maxlength="8" pattern="[0-9]{8}" placeholder="••••••••" required autocomplete="off">
+   <button class="primary">연결하기</button>
+  </form>
+  <small>번호가 만료되면 PC 시작 창에서 P를 누르세요. 다른 사람의 주소나 기기에서는 사용하지 마세요.</small>
+ </section>
+ <div id="status" role="status" aria-live="polite">PC 연결 확인 중</div>
+ <section id="home" hidden>
+  <div class="context"><span class="tag" id="machine"></span><button id="sync">새로고침</button></div>
+  <section id="ticket"></section>
+ </section>
+</main>
+<dialog id="edit" aria-labelledby="edit-title">
+ <div class="cap"><h2 id="edit-title">직접 수정</h2><button id="cancel">닫기</button></div>
+ <p>수정한 다음 변경된 줄을 비교해 주세요. 같은 요청의 임시 입력은 이 기기에 보관하며 24시간 안에 다시 열 수 있습니다.</p>
+ <textarea id="text" aria-label="제안 내용" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+ <div class="pair"><button id="reset">제안으로 복원</button><button id="compare" class="primary">변경 비교</button></div>
+ <div id="problem" role="status"></div>
+ <div id="ranges"></div>
+ <div id="bottom" hidden><button id="accept" class="primary">선택에 반영</button></div>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+ <h2 id="settings-title">이 기기의 연결</h2>
+ <p>알림에는 요청 종류와 PC 구분만 표시됩니다. 연결을 끊으면 여기서 저장한 임시 입력도 사라집니다.</p>
+ <div class="pair"><button id="leave">연결 끊기</button><button id="dismiss" class="primary">닫기</button></div>
+</dialog>
+<dialog id="undo" aria-labelledby="undo-title">
+ <h2 id="undo-title">이 저장을 되돌릴까요?</h2>
+ <p>승인 직전의 파일로 두 사본을 복구합니다. 그 뒤 PC에서 파일이 바뀌었다면 복구를 멈춥니다.</p>
+ <div class="pair"><button id="back">유지하기</button><button id="restore" class="primary">백업으로 복구</button></div>
+</dialog>
+</body></html>

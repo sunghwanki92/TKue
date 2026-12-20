@@ -1,0 +1,16 @@
+{
+ "id": "/",
+ "name": "Tkue AI승인함",
+ "short_name": "Tkue AI승인함",
+ "description": "내 PC에서 바뀐 문서와 코드를 확인하고, 고른 줄만 사본에 저장합니다.",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "theme_color": "#123d36",
+ "background_color": "#f4f6f2",
+ "lang": "ko",
+ "icons": [
+  {"src": "/icon.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "/large.png", "sizes": "512x512", "type": "image/png"}
+ ]
+}

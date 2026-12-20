@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.DS_Store
+.env*
+*.log
+.tmp/
+*.jks
+*.p12
+*.key
+*.keystore
+*.apk
+*.zip
+*.pem
+tmp.edit.*
+*.local
+.work/
+.wrangler/

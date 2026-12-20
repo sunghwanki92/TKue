@@ -1,0 +1,14 @@
+<resources>
+  <color name="forest">#063E35</color>
+  <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:windowBackground">#F3F6F4</item>
+    <item name="android:colorAccent">#00735B</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:navigationBarColor">#FFFFFF</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowActionModeOverlay">true</item>
+    <item name="android:forceDarkAllowed">false</item>
+  </style>
+</resources>
