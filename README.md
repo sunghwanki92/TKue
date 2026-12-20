@@ -2,12 +2,18 @@
 
 AI가 고친 문서와 코드에서 **저장할 줄만 선택**하세요. 휴대폰으로 고쳐서 승인하면 내 PC의 사본에 반영됩니다. 사진과 PDF 같은 첨부의 변경이나 참조 누락을 검사하고, 마지막 저장 한 건을 복구할 수 있습니다.
 
-[PC용 ZIP](https://github.com/sunghwanki92/TKue/releases/download/v0.9.0/TKue-PC-0.9.0.zip) · [Android 앱](https://github.com/sunghwanki92/TKue/releases/download/v0.9.0/TKue-Android-0.9.0.apk) · [배포 기록과 확인값](https://github.com/sunghwanki92/TKue/releases/tag/v0.9.0)
+[PC용 ZIP](https://github.com/sunghwanki92/TKue/releases/download/v0.9.4/TKue-PC-0.9.4.zip) · [Android 앱](https://github.com/sunghwanki92/TKue/releases/download/v0.9.4/TKue-Android-0.9.4.apk) · [배포 기록과 확인값](https://github.com/sunghwanki92/TKue/releases/tag/v0.9.4)
+
+## Android 0.9.4에서 달라진 점
+
+줄 번호나 변경 문구를 눌러도 선택은 그대로입니다. 체크박스를 눌러 저장할 줄을 고르세요. 승인 버튼 위에 저장할 파일 이름과 선택한 변경 개수가 보입니다. 한 곳은 **1곳 승인**으로 바로 저장합니다. 여러 곳은 **확인**을 눌러 목록을 살펴본 뒤 저장합니다. 일부를 빼려면 **다시 선택**을 누르고 파일에서 체크를 해제하세요. 검토 중 요청이 바뀌면 새 제안을 다시 확인해야 합니다.
+
+이전 공개판을 쓰고 있다면 앱을 지우지 않고 새 APK로 업데이트하세요. PC는 기존 작업 폴더와 백업을 유지하고 프로그램만 새 폴더에 풀어 실행하세요.
 
 ## 1. PC만으로 연습하기
 
 1. Mac 또는 Windows에 [Node.js LTS](https://nodejs.org/)를 준비하세요. 이 버전의 실행 조건은 Node.js 20.19 이상입니다.
-2. **TKue-PC-0.9.0.zip**을 풀고 Mac에서는 **Start-Mac.command**, Windows에서는 **Start-Windows.cmd**를 여세요. ZIP 안에 라이브러리가 포함돼 있습니다. 실행 파일을 열 수 없다면 압축을 푼 폴더의 터미널에서 `node src/cli.mjs`를 실행하세요.
+2. **TKue-PC-0.9.4.zip**을 풀고 Mac에서는 **Start-Mac.command**, Windows에서는 **Start-Windows.cmd**를 여세요. ZIP 안에 라이브러리가 포함돼 있습니다. 실행 파일을 열 수 없다면 압축을 푼 폴더의 터미널에서 `node src/cli.mjs`를 실행하세요.
 3. 시작 창에서 **1 → 1**을 선택하세요. 새 예제와 이 PC에서만 열리는 주소가 만들어집니다. 브라우저에 창의 여덟 자리 번호를 입력하세요. 5분 이내 한 번만 쓸 수 있습니다.
 4. 시작 창에서 **D**를 입력하세요. 예제의 제목과 소제목이 바뀝니다. 승인함에서 **열기 → 제목 직접 수정 → 변경 비교 → 첫 번째 줄만 선택 → 선택에 반영**을 누르세요.
 5. **저장할 내용 확인**에서 남길 부분을 확인한 뒤 승인하세요. `Approved/README.md`에서 제목만 바뀌었는지 보고 **승인 전으로 되돌리기 → 백업으로 복구**도 해 보세요.

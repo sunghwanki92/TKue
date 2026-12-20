@@ -1,6 +1,6 @@
 {
   "name": "tkue-local-review",
-  "version": "0.9.0",
+  "version": "0.9.4",
   "private": true,
   "type": "module",
   "description": "TKue — 내 PC에서 실행하는 사본 검토와 복구 도구",

@@ -53,6 +53,23 @@ test('two edits, keyboard correction, one approval, replay protection, restart a
  assert.equal(new Review(work).inspect().task.undo.status,'restored')
  assert.throws(()=>reloaded.approve('client1',msg))
 })
+test('a one-range preview cannot authorize a second range or a different edit',t=>{
+ const {gate,put,read,original}=fresh(t)
+ const proposal=original.replace('오늘의 작업','첫 번째 제목').replace('## 마무리','## 두 번째 제목')
+ put(proposal)
+ const first=plan(gate,proposal,[0])
+ const key=first.choice.selected[0]
+ for(const edit of [{text:proposal,picked:[0,1]},{text:proposal,picked:[1]},
+                    {text:proposal.replace('첫 번째 제목','다른 제목'),picked:[0]}]){
+  const swapped=structuredClone(first)
+  swapped.choice.edits[key]=edit
+  assert.throws(()=>gate.approve('client1',swapped))
+  assert.equal(read('Approved'),original)
+  assert.equal(read('Proposals'),proposal)
+ }
+ gate.approve('client1',first)
+ assert.equal(read('Approved'),original.replace('오늘의 작업','첫 번째 제목'))
+})
 test('any missing or substituted asset blocks the whole proposal before mobile delivery',t=>{
  const {gate,work,put,original}=fresh(t)
  put(original.replace('![예시 그림](badge.svg)',''))

@@ -36,6 +36,8 @@ public final class MainActivity extends Activity {
     Button notify,submit,reload;
     Dialog editor;
     JSONObject warnings=new JSONObject();
+    AlertDialog confirmation;
+    TextView selectionSummary;
     String current="",signature="",message="",slot="",mode="",targetId="",targetPhase="",navWarning="";
     boolean loaded=false,connected=false,busy=false,resumed=false,previewing=false,reading=false,
         readAgain=false,handleConflict=false,permissionPending=false,closingLink=false;
@@ -173,7 +175,7 @@ public final class MainActivity extends Activity {
         current=to[0];targetId=to[1];targetPhase=to[2];navWarning="";signature="";version++;
         store.edit().putString("pc",current).apply();clearCheck();
     }
-    @Override protected void onPause(){resumed=false;super.onPause();}
+    @Override protected void onPause(){resumed=false;dismissConfirmation();super.onPause();}
     @Override protected void onDestroy(){
         unregisterReceiver(changes);main.removeCallbacksAndMessages(null);pool.shutdownNow();
         if(editor!=null)editor.dismiss();super.onDestroy();
@@ -291,7 +293,12 @@ public final class MainActivity extends Activity {
         return "saving".equals(s)||"unknown".equals(s)||(a.has("undo")&&!restored(a)&&!held(a));
     }
     boolean saved(JSONObject a){return a!=null&&"saved".equals(a.optString("status"))&&a.optBoolean("checked");}
-    void clearCheck(){checkedChoice="";seal="";previewing=false;}
+    void dismissConfirmation(){
+        AlertDialog open=confirmation;
+        confirmation=null;
+        if(open!=null)open.dismiss();
+    }
+    void clearCheck(){dismissConfirmation();checkedChoice="";seal="";previewing=false;}
     void showItem(boolean reset){
         version++;message="";clearCheck();item=tasks.get(current);
         if(!targetId.isEmpty()){
@@ -354,7 +361,11 @@ public final class MainActivity extends Activity {
     }
     int selectedCount(){return choice==null?0:choice.optJSONArray("selected").length();}
     void accept(JSONObject p,boolean yes,Object edit){
-        if(!pending(item)||busy||p.optBoolean("locked"))return;
+        if(!pending(item)||busy||p.optBoolean("locked")||!current.equals(item.optString("pc")))return;
+        // Ignore a click from a view detached by a PC switch or a new revision.
+        boolean belongs=false;
+        for(int i=0;i<parts().length();i++)if(parts().optJSONObject(i)==p){belongs=true;break;}
+        if(!belongs)return;
         String key=codeOf(p);
         JSONArray list=new JSONArray();
         JSONObject edits=choice.optJSONObject("edits");
@@ -443,7 +454,10 @@ public final class MainActivity extends Activity {
         for(int n=0;n<parts().length();n++)renderPart(parts().optJSONObject(n));
         if(pending(item)){
             add(body,text("선택하지 않은 부분은 바뀌지 않습니다.",13,SOFT,false),13);
-            submit=button("선택한 부분 승인",true,v->approve());
+            submit=button("선택한 부분 승인",true,this::approve);
+            selectionSummary=add(foot,text("",14,FOREST,true),1);
+            selectionSummary.setMaxLines(2);selectionSummary.setEllipsize(TextUtils.TruncateAt.END);
+            selectionSummary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             status=add(foot,text("",13,SOFT,false),1);
             status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             add(foot,submit,7);foot.setVisibility(View.VISIBLE);updateAction();
@@ -463,9 +477,13 @@ public final class MainActivity extends Activity {
         LinearLayout top=add(card,box(true),0);
         if(write&&!whole){
             CheckBox pick=new CheckBox(this);pick.setChecked(select);
-            pick.setButtonTintList(ColorStateList.valueOf(GREEN));pick.setMinWidth(dp(41));pick.setMinHeight(dp(48));
+            pick.setButtonTintList(ColorStateList.valueOf(GREEN));pick.setMinWidth(dp(48));pick.setMinHeight(dp(48));
             pick.setContentDescription(desc(p)+" 선택");pick.setEnabled(!busy);
-            pick.setOnCheckedChangeListener((v,x)->accept(p,x,x?edit(p):null));
+            pick.setFilterTouchesWhenObscured(true);
+            pick.setOnClickListener(v->{
+                if(!v.isAttachedToWindow()||editor!=null||confirmation!=null)return;
+                accept(p,pick.isChecked(),pick.isChecked()?edit(p):null);
+            });
             add(top,pick,0);
         }
         LinearLayout copy=flex(top,box(false),0);
@@ -474,7 +492,7 @@ public final class MainActivity extends Activity {
         JSONArray lines=p.optJSONArray("lines");
         String caption=p.optString("file")+(lines!=null&&lines.length()>0?"   ·   "+lines.optInt(0)+"행":"");
         add(copy,text(whole?p.optString("name"):caption,12,SOFT,false),3);
-        if(write&&!whole)copy.setOnClickListener(v->accept(p,!select,!select?edit(p):null));
+        // Names and line numbers are read-only. Only the checkbox or an explicit edit selects a part.
         if(canEdit){
             Button editButton=add(top,button(whole?"열기":scratch?"이어서 수정":changed(p)?"다시 수정":"직접 수정",false,v->editText(p)),5);
             editButton.setTextSize(14);inset(editButton,11,7);enabled(editButton,!busy);
@@ -510,25 +528,56 @@ public final class MainActivity extends Activity {
         for(int i=0;i<parts().length();i++)if(store.contains(scratch(parts().optJSONObject(i))))return true;
         return false;
     }
+    // Count the actual chosen ranges, never every proposal in a selected file.
+    static final class Selection {
+        final List<String> names=new ArrayList<>(),details=new ArrayList<>();
+        int count;
+    }
+    Selection selection(){
+        Selection scope=new Selection();
+        for(int n=0;n<parts().length();n++){
+            JSONObject p=parts().optJSONObject(n);
+            if(!selected(codeOf(p)))continue;
+            String name=desc(p),detail;
+            if(p.optBoolean("whole")){
+                if(!(edit(p) instanceof JSONObject))return null;
+                JSONArray ranges=((JSONObject)edit(p)).optJSONArray("picked");
+                if(ranges==null||ranges.length()==0)return null;
+                scope.count+=ranges.length();
+                name=p.optString("file")+" "+ranges.length()+"곳";
+                detail=name+(changed(p)?" · 직접 수정":"");
+            }else{
+                scope.count++;
+                detail=name+(changed(p)?" · 직접 수정":" · 제안")+"\n"+small(shown(p));
+            }
+            scope.names.add(name);scope.details.add(detail);
+        }
+        return scope.names.size()==selectedCount()?scope:null;
+    }
+    boolean ready(){
+        return !busy&&!reading&&connected&&pending(item)&&choice!=null&&selectedCount()>0
+            &&current.equals(item.optString("pc"))&&item.optString("rev").equals(choice.optString("rev"))
+            &&online.contains(current)&&!faults.contains(current)&&navWarning.isEmpty()&&!unfinished()
+            &&!seal.isEmpty()&&choice.toString().equals(checkedChoice);
+    }
     void updateAction(){
         if(!pending(item)||submit==null)return;
-        int picks=selectedCount(),blocks=0;
-        for(int n=0;n<parts().length();n++){
-            JSONObject p=parts().optJSONObject(n);if(!selected(codeOf(p)))continue;
-            if(p.optBoolean("whole")&&edit(p) instanceof JSONObject)blocks+=((JSONObject)edit(p)).optJSONArray("picked").length();
-            else blocks++;
-        }
-        boolean ok=!busy&&connected&&online.contains(current)&&!faults.contains(current)&&picks>0&&!unfinished()
-            &&!seal.isEmpty()&&choice.toString().equals(checkedChoice)&&navWarning.isEmpty()&&!reading;
+        Selection scope=selection();
+        int picks=selectedCount(),blocks=scope==null?0:scope.count;
+        selectionSummary.setVisibility(blocks>0?View.VISIBLE:View.GONE);
+        if(blocks>0)selectionSummary.setText("저장 대상  ·  "+String.join(", ",scope.names));
+        boolean ok=blocks>0&&ready();
         if(busy)status.setText("PC에서 저장 결과를 대조하고 있습니다.");
         else if(!connected||!online.contains(current))status.setText("PC에 다시 연결한 뒤 선택을 확인하세요.");
         else if(unfinished())status.setText("진행 중인 수정을 마치거나 임시 입력을 버려 주세요.");
         else if(!message.isEmpty())status.setText(message);
         else if(picks==0)status.setText("파일을 열어 저장할 줄을 고르세요.");
+        else if(blocks==0)status.setText("선택을 다시 확인해 주세요.");
         else if(!seal.isEmpty())status.setText(pc(current)+" 사본에 선택한 줄만 저장합니다. 나머지 제안은 제외됩니다.");
         else status.setText("PC에서 누락과 연결을 확인하고 있습니다.");
         status.setTextColor(!message.isEmpty()?ALERT:SOFT);
-        submit.setText(busy?"저장 확인 중…":picks>0?blocks+"곳 승인  ·  "+pc(current):"저장할 부분을 선택하세요");
+        submit.setText(busy?"저장 확인 중…":blocks==0?"저장할 부분을 선택하세요":
+            (blocks==1?"1곳 승인":blocks+"곳 확인")+"  ·  "+pc(current));
         enabled(submit,ok);
     }
     void schedulePreview(){
@@ -558,11 +607,32 @@ public final class MainActivity extends Activity {
             },e->{if(rev==version){previewing=false;message=explain(e);updateAction();}});
         },350);
     }
-    void approve(){
-        if(busy||reading||!connected||!pending(item)||submit==null||!submit.isEnabled()||seal.isEmpty()
-          ||!checkedChoice.equals(choice.toString())||unfinished()||editor!=null)return;
-        JSONObject payload=obj("via",current,"id",item.optString("id"),"choice",copy(choice),"seal",seal);
-        decide("/api",payload);
+    void approve(View source){
+        if(!resumed||source!=submit||!source.isAttachedToWindow()||!source.isEnabled()
+          ||editor!=null||confirmation!=null||!ready())return;
+        Selection scope=selection();
+        if(scope==null||scope.count==0)return;
+        final int generation=version;
+        final String machine=current,id=item.optString("id"),reviewed=checkedChoice,stamp=seal;
+        final JSONObject payload=obj("via",machine,"id",id,"choice",copy(choice),"seal",stamp);
+        if(scope.count==1){decide("/api",payload);return;}
+        AlertDialog dialog=new AlertDialog.Builder(this)
+            .setTitle(pc(machine)+" · "+scope.count+"곳을 저장할까요?")
+            .setMessage(String.join("\n\n",scope.details)+"\n\n한 곳만 저장하려면 ‘다시 선택’을 눌러 체크를 해제하세요.")
+            .setNegativeButton("다시 선택",null)
+            .setPositiveButton(scope.count+"곳 저장",(d,which)->{
+                if(confirmation!=d||!resumed||editor!=null||generation!=version||source!=submit
+                  ||!source.isAttachedToWindow()||!ready()||!machine.equals(current)
+                  ||!id.equals(item.optString("id"))||!reviewed.equals(checkedChoice)||!stamp.equals(seal)){
+                    pop("요청을 다시 확인해 주세요. 저장하지 않았습니다.");return;
+                }
+                confirmation=null;
+                decide("/api",payload);
+            }).create();
+        confirmation=dialog;
+        dialog.setOnDismissListener(d->{if(confirmation==d)confirmation=null;});
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
     }
     void askUndo(){
         if(busy||!connected||item==null||!item.optBoolean("canUndo"))return;
@@ -678,14 +748,17 @@ public final class MainActivity extends Activity {
                     final int ix=i;
                     JSONObject change=diffs.optJSONObject(i);
                     LinearLayout row=card(rows,i==0?0:9);CheckBox pick=new CheckBox(this);
-                    pick.setText(change.optInt("line")+"행부터");pick.setTextColor(INK);pick.setTextSize(15);
-                    pick.setMinHeight(dp(48));pick.setButtonTintList(ColorStateList.valueOf(GREEN));pick.setChecked(picked.contains(i));
-                    add(row,pick,0);
+                    // The diff and line number are read-only. Only the checkbox changes the selection.
+                    String line=change.optInt("line")+"행부터";
+                    LinearLayout heading=add(row,box(true),0);
+                    pick.setContentDescription(line+" 선택");pick.setFilterTouchesWhenObscured(true);
+                    pick.setMinWidth(dp(48));pick.setMinHeight(dp(48));
+                    pick.setButtonTintList(ColorStateList.valueOf(GREEN));pick.setChecked(picked.contains(i));
+                    add(heading,pick,0);flex(heading,text(line,15,INK,true),0);
                     String old=change.optString("from"),next=change.optString("to");
                     if(!old.isEmpty())add(row,text("기존\n"+old,14,SOFT,false),7);
                     add(row,text(next.isEmpty()?"삭제 예정":"변경\n"+next,15,next.isEmpty()?ALERT:GREEN,true),7);
                     pick.setOnCheckedChangeListener((b,yes)->{if(yes)picked.add(ix);else picked.remove(ix);showCount.run();});
-                    row.setOnClickListener(b->pick.toggle());
                 }
                 review.scrollTo(0,0);showCount.run();
                 use.setOnClickListener(b->{
